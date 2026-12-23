@@ -24,3 +24,11 @@ docs/testing.md
 
 # spare pictures stay local, never in this repo
 /docs/mockups/
+
+# working notes stay local, never in this repo
+/HANDOVER.md
+/mockups/
+/docs/recon-radar-esm-visual.md
+/docs/recon-sonar.md
+/docs/inspiration-acoustic-id.md
+/docs/better-tacmap.md

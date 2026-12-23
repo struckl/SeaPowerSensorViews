@@ -25,7 +25,5 @@ Build notes and the layout of the repo. Short form in the [README](../README.md)
 | `src/SeaPowerSensorViews/Settings.cs` | the config entries and their change counters |
 | `docs/windows.md` | how the windows are hosted |
 | `docs/map-layers.md` | the map layers |
-| `docs/testing.md` | the in-game test list |
 | `tools/perf-test/` | frame-time test ([README](tools/perf-test/README.md)) |
 | `workshop/` | Workshop description, pictures, change note |
-| [HANDOVER.md](HANDOVER.md) | notes and plan |

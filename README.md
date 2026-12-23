@@ -69,7 +69,7 @@ Manual install: put the mod folder `SeaPowerSensorViews` into the game's `Stream
 dotnet build src/SeaPowerSensorViews -c Release -p:Deploy=false -p:ManagedDir=<Sea Power_Data\Managed>
 ```
 
-Details and the repo layout: [docs/building.md](docs/building.md). Windows: [docs/windows.md](docs/windows.md); map layers: [docs/map-layers.md](docs/map-layers.md); tests: [docs/testing.md](docs/testing.md); notes: [HANDOVER.md](HANDOVER.md).
+Details and the repo layout: [docs/building.md](docs/building.md). Windows: [docs/windows.md](docs/windows.md); map layers: [docs/map-layers.md](docs/map-layers.md).
 
 ## Credits and license
 
