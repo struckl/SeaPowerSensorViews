@@ -76,7 +76,7 @@ public sealed class BoardView : UserControl
                 "Stroke=\"{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}\"/>") is UIElement dots)
             content.Children.Add(dots);
         content.Children.Add(new TextBlock { Text = "Map layers", Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center });
-        var button = new Button { Content = content, Focusable = false, Padding = new Thickness(6, 2, 8, 2), ToolTip = "Sensor lines and coverage on the map" };
+        var button = new Button { Content = content, Focusable = false, Padding = new Thickness(6, 2, 8, 2), ToolTip = "Sensor lines, coverage and firing arc on the map" };
         var popup = new Popup
         {
             Child = new Border

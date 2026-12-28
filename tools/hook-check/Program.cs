@@ -22,6 +22,9 @@ internal static class Program
         bad += Method(module, "SeapowerUI.ViewModels.MainGameViewModel", "OnStart", "");
         bad += Method(module, "SeaPower.GameMain", "OnDestroy", "");
         bad += Method(module, "MapControl.RenderedLayer", "OnRender", null);
+        TypeDefinition targeting = module.GetType("SeapowerUI.ViewModels.AttackingState");
+        bad += Report("AttackingState.Source and .Ammunition (read by reflection in Map/FiringArc.cs)",
+            targeting?.Properties.Any(p => p.Name == "Source") == true && targeting.Properties.Any(p => p.Name == "Ammunition"));
         bad += Method(module, "SeapowerUI.OptionsMenuView", ".ctor", "");
         bad += Report("TerrainUtils.GetHeightAt with a GeoPosition first (bound by reflection in Terrain.cs)",
             module.Types.FirstOrDefault(t => t.Name == "TerrainUtils")?.Methods.Any(m => m.Name == "GetHeightAt" && m.Parameters.Count > 0

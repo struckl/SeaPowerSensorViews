@@ -46,6 +46,11 @@ internal sealed class MapSwitch
         },
         new MapSwitch
         {
+            Group = SwitchGroup.Layers, Label = "Firing arc", BoardLabel = "Firing arc", Tip = "Where the weapon you picked can fire, until its target is chosen",
+            Read = () => MapSet.ArcsOn, Write = v => { if (v != MapSet.ArcsOn) MapSet.ToggleArcs(); },
+        },
+        new MapSwitch
+        {
             Group = SwitchGroup.LinesFor, Label = "Selected unit", BoardLabel = "selected unit", Tip = "Only the selected unit's lines", BoardTip = "", Choice = true,
             Read = () => !LinesForAll(), Write = v => { if (v) SetLinesForAll(false); },
         },

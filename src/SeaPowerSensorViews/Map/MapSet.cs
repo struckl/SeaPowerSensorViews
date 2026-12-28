@@ -6,8 +6,8 @@ using SeaPowerSensorViews.Data;
 namespace SeaPowerSensorViews.Map;
 
 /// <summary>
-/// The map side of the mod: the two Layers-menu entries ("Sensor lines", "Sensor coverage"), the map controls they are laid into,
-/// and the data behind them. Everything here is touched only after a mission's UI exists (so after NoesisGUI runs).
+/// The map side of the mod: the Layers-menu entries ("Sensor lines", "Sensor coverage", "Firing arc"), the map controls they
+/// are laid into, and the data behind them. Everything here is touched only after a mission's UI exists (so after NoesisGUI runs).
 /// </summary>
 internal static class MapSet
 {
@@ -16,7 +16,7 @@ internal static class MapSet
     /// <summary>Line tolerance (degrees) when no map can say how big a pixel is.</summary>
     private const double FallbackTolerance = 0.002;
 
-    private static LayerEntry linesLayer, coverageLayer;
+    private static LayerEntry linesLayer, coverageLayer, arcsLayer;
     private static readonly List<MapView> Views = new List<MapView>();
     private static readonly HashSet<MapBase> Undecoratable = new HashSet<MapBase>();
     private static readonly LineSet Lines = new LineSet();
@@ -29,6 +29,7 @@ internal static class MapSet
 
     public static bool LinesOn => linesLayer != null ? linesLayer.Visible : Settings.LinesVisible.Value;
     public static bool CoverageOn => coverageLayer != null ? coverageLayer.Visible : Settings.CoverageVisible.Value;
+    public static bool ArcsOn => arcsLayer != null ? arcsLayer.Visible : Settings.FiringArcs.Value;
 
     /// <summary>Whether the snapshot has to be kept fresh for the map even when no window is open.</summary>
     public static bool NeedsPicture => active && Views.Count > 0 && (LinesOn || CoverageOn);
@@ -38,8 +39,10 @@ internal static class MapSet
         active = true;
         linesLayer ??= new LayerEntry(Rig.Log, 603, "SEWERLABS_SENSOR_LINES", "Sensor lines (who sees what)", Settings.LinesVisible);
         coverageLayer ??= new LayerEntry(Rig.Log, 604, "SEWERLABS_SENSOR_COVERAGE", "Sensor coverage (selected unit)", Settings.CoverageVisible);
+        arcsLayer ??= new LayerEntry(Rig.Log, 605, "SEWERLABS_FIRING_ARC", "Firing arc (picked weapon)", Settings.FiringArcs);
         linesLayer.EnsureRegistered();
         coverageLayer.EnsureRegistered();
+        arcsLayer.EnsureRegistered();
         Coverage.Reset();
         linesPictureVersion = -1;
     }
@@ -47,6 +50,7 @@ internal static class MapSet
     public static void MissionEnded()
     {
         active = false;
+        FiringArc.Clear();
         foreach (MapView v in Views) v.Detach();
         Views.Clear();
         Undecoratable.Clear();
@@ -57,6 +61,8 @@ internal static class MapSet
     public static void ToggleLines() => linesLayer?.Toggle();
 
     public static void ToggleCoverage() => coverageLayer?.Toggle();
+
+    public static void ToggleArcs() => arcsLayer?.Toggle();
 
     /// <summary>Every frame from each map control that shows the live map: lays the layers into the ones not yet decorated.</summary>
     public static void Rendered(object rendered)
@@ -93,10 +99,12 @@ internal static class MapSet
         {
             linesLayer.EnsureRegistered();
             coverageLayer.EnsureRegistered();
+            arcsLayer.EnsureRegistered();
             for (int i = Views.Count - 1; i >= 0; i--)
             {
                 if (!Views[i].Alive) { Views[i].Detach(); Views.RemoveAt(i); }
             }
+            UpdateArcs();
             if (Views.Count == 0) return;
             bool lines = LinesOn, cover = CoverageOn;
             SensorPicture pic = SensorPicture.Current;
@@ -114,6 +122,16 @@ internal static class MapSet
         catch (Exception ex)
         {
             if (errors++ < 5) Rig.Log.Error("map update: " + ex);
+        }
+    }
+
+    // On its own: a game build that changed under the arcs must not stop the sensor lines.
+    private static void UpdateArcs()
+    {
+        try { FiringArc.Update(); }
+        catch (Exception ex)
+        {
+            if (errors++ < 5) Rig.Log.Error("firing arc: " + ex);
         }
     }
 

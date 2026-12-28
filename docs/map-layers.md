@@ -11,13 +11,13 @@ geometry is kept as longitude/latitude, projected through the map on every chang
 | Layers menu | `MapDisplayState.Tactical`, internal `MapLayer(MapDisplayState, in GizmoLayerManager.Entry, bool)` by reflection (`GameReflection.NewLayer`, R.A.T.S. Rigging's `LayerEntry`) |
 | Projection to the screen | `MapBase.TryLocationToView` |
 
-Layer numbers: sensor lines 603, coverage 604 (Topo 600, Borders 601, Cities 602).
+Layer numbers: sensor lines 603, coverage 604, firing arc 605 (Topo 600, Borders 601, Cities 602).
 
 ## Hooks (checked by reflection: `tools/hook-check`)
 
 - `MainGameViewModel.OnStart()`, `GameMain.OnDestroy()` - mission ready / ending.
 - `MapControl.RenderedLayer.OnRender(DrawingContext)` (postfix, once NoesisGUI runs) - hands over the map control that shows the live map.
-- Reflection: `GizmoLayerManager+Entry`, `MapLayer(MapDisplayState, ref Entry, bool)`, `SonarAcoustics.OwnNoiseDB` (any overload, filled with its defaults).
+- Reflection: `AttackingState.Source` and `.Ammunition`, `GizmoLayerManager+Entry`, `MapLayer(MapDisplayState, ref Entry, bool)`, `SonarAcoustics.OwnNoiseDB` (any overload, filled with its defaults).
 
 `dotnet run --project tools/hook-check -c Release -- --against "<...>\Managed"` prints "all present".
 

@@ -25,6 +25,7 @@ Display only: the windows show what your units' sensors already report to the ga
 - Sonar display: bearing over time with the baffle sector, a depth strip with the thermal layer, an echo plot, own torpedoes.
 - Map layer *Sensor lines (who sees what)*: a line from each unit to where each sensor puts a contact.
 - Map layer *Sensor coverage (selected unit)*: where the unit's sensors would hold an imagined target, off by default.
+- Map layer *Firing arc (picked weapon)*: where the weapon you picked can fire, until its target is chosen.
 - All three windows are normal game windows; with *R.A.T.S. Pop-Out Windows* they get a pop-out button for a second monitor.
 
 Full detail: [docs/features.md](docs/features.md).
@@ -54,6 +55,7 @@ Manual install: put the mod folder `SeaPowerSensorViews` into the game's `Stream
 | --- | --- | --- |
 | Sensor lines | on | lines of the selected unit only (*Units shown*), or all units |
 | Sensor coverage | off | rings for the selected unit |
+| Firing arc | on | the picked weapon's arcs in see-through red; off: only the game's thin lines while Alt is held over the weapon's button |
 | Lost contacts stay | 60 s | dimmed on the board and scope |
 | Eye or infrared contact lost after | 30 s | after its last sighting |
 | Target altitude, radar cross section | 100 ft, 10 m2 | for the scope's horizon ring and the coverage |

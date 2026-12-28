@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New map layer *Firing arc (picked weapon)*: pick a weapon and the area it can fire into shows in see-through red, with its name, until you choose the target or cancel; the game shows only thin lines, and only while Alt is held over the weapon's button.
+  - strong red where all of its launchers can fire, pale red where only some can: the ship turns to use them all
+- Switch it in the map's Layers menu, the bottom-bar flyout or on the sensor board; it is on by default.
+
 ## 0.6.1 - 2026-11-22 - shorter R.A.T.S. Rigging notice
 
 - Changed: the built-in copy of R.A.T.S. Rigging is 1.0.1. Its notice about the Workshop item is one sentence and three bullets, and says what Rigging is: just a code library.

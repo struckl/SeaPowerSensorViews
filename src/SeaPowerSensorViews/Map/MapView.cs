@@ -7,7 +7,7 @@ using GeoPosition = SeaPower.GeoPosition;
 namespace SeaPowerSensorViews.Map;
 
 /// <summary>
-/// The two layers on one map control: two <see cref="MapPanel"/>s laid into the map (sensor lines, coverage), each holding a few
+/// The layers on one map control: <see cref="MapPanel"/>s laid into the map (sensor lines, coverage; the firing arc: ArcView), each holding a few
 /// Noesis <see cref="Path"/>s in screen pixels and a canvas of labels. The geometry is kept as longitude/latitude and
 /// projected through the map (<c>TryLocationToView</c>, which leaves out the far side of the globe) whenever the view or the data
 /// changes - the same screen-space method as the Borders mod uses, here because the lines run between arbitrary points, not
@@ -37,6 +37,7 @@ internal sealed class MapView
     private readonly List<TextBlock> labelPool = new List<TextBlock>();
     private readonly EventHandler<ViewportChangedEventArgs> onViewport;
     private readonly Theme theme;
+    private readonly ArcView arcs;
     private int labelsUsed;
     private bool viewDirty = true;
     private double nextViewBuild;
@@ -60,7 +61,7 @@ internal sealed class MapView
     /// moving map. A zoomed panel is rebuilt once the view has been still for a moment, so strokes and labels get their size back.
     /// A rotation of the globe is not a scale + shift: those views are rebuilt.
     /// </summary>
-    private sealed class Fit
+    internal sealed class Fit
     {
         public readonly ScaleTransform Scale = new ScaleTransform();
         public readonly TranslateTransform Shift = new TranslateTransform();
@@ -81,7 +82,7 @@ internal sealed class MapView
     }
 
     /// <summary>A place and the places <c>step</c> degrees east and north of it, projected.</summary>
-    private struct Triple { public float X0, Y0, X1, Y1, X2, Y2; }
+    internal struct Triple { public float X0, Y0, X1, Y1, X2, Y2; }
 
     public MapView(MapBase map)
     {
@@ -94,7 +95,9 @@ internal sealed class MapView
         labels = new Canvas { IsHitTestVisible = false };
         int at = SlotIn(map);
         map.Children.Insert(at, coveragePanel);
+        arcs = new ArcView(this, theme);
         map.Children.Insert(at + 1, linesPanel);
+        map.Children.Add(arcs.Panel);
         linesPanel.Children.Add(labels);
         coveragePanel.Visibility = Visibility.Collapsed;
         linesPanel.Visibility = Visibility.Collapsed;
@@ -138,6 +141,7 @@ internal sealed class MapView
                 Rebuild(!linesOk, !coverOk);
                 viewDirty = false;
             }
+            arcs.ViewMoved();
         }
         catch (Exception ex) { Rig.Log.Debug("map view follow: " + ex.Message); }   // the next Update rebuilds what this missed
         FollowUnit();
@@ -152,8 +156,10 @@ internal sealed class MapView
             Map.ViewportChanged -= onViewport;
             Map.Children.Remove(linesPanel);
             Map.Children.Remove(coveragePanel);
+            Map.Children.Remove(arcs.Panel);
             MapPanel.SetParentMap(linesPanel, null);
             MapPanel.SetParentMap(coveragePanel, null);
+            MapPanel.SetParentMap(arcs.Panel, null);
         }
         catch (Exception ex)
         {
@@ -161,7 +167,7 @@ internal sealed class MapView
         }
     }
 
-    private bool Project(double lat, double lon, out float x, out float y)
+    public bool Project(double lat, double lon, out float x, out float y)
     {
         var g = new GeoPosition(lat, lon);
         bool visible = Map.TryLocationToView(g, out Point p);
@@ -227,6 +233,7 @@ internal sealed class MapView
         Show(showLines, showCoverage);
         if (Map.ActualWidth < 2 || Map.ActualHeight < 2)
             return;
+        arcs.Update();
         bool restyled = settingsVersion != Settings.MapLook.Version;
         if (restyled) DropPaths();
         settingsVersion = Settings.MapLook.Version;
@@ -337,7 +344,7 @@ internal sealed class MapView
     private static bool Untransformed(Fit fit) => fit.Scale.ScaleX == 1f && fit.Shift.X == 0f && fit.Shift.Y == 0f;
 
     /// <summary>Records where the anchors are now (the paths were just projected) and clears the panel's transform.</summary>
-    private void Anchor(Fit fit)
+    internal void Anchor(Fit fit)
     {
         fit.Scale.ScaleX = fit.Scale.ScaleY = 1f;
         fit.Shift.X = fit.Shift.Y = 0f;
@@ -348,7 +355,7 @@ internal sealed class MapView
     }
 
     /// <summary>True when the panel could follow the new view with its transform (scale + shift, no turn).</summary>
-    private bool Follow(Fit fit)
+    internal bool Follow(Fit fit)
     {
         if (!fit.Valid || !ProjectTriple(fit.Lat, fit.Lon, 1.0, out Triple t)) return false;
         Triple o = fit.At;
@@ -388,6 +395,19 @@ internal sealed class MapView
             else EmitPolyline(c);
         }
         run.Clear();
+    }
+
+    /// <summary>Projects a closed outline into the geometry, cut to the area round the view.</summary>
+    public void Polygon(StreamGeometryContext c, double[] lat, double[] lon)
+    {
+        SetClip();
+        run.Clear();
+        for (int i = 0; i < lat.Length; i++)
+        {
+            if (Project(lat[i], lon[i], out float x, out float y)) run.Add(new Point(x, y));
+            else Emit(c, true);
+        }
+        Emit(c, true);
     }
 
     private void EmitPolyline(StreamGeometryContext c)

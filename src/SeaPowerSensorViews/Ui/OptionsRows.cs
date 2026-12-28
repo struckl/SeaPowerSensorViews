@@ -14,6 +14,7 @@ internal static class OptionsRows
             "Hot keys and further settings: BepInEx\\config\\" + Plugin.Guid + ".cfg.");
         Lines(b);
         Coverage(b);
+        Weapons(b);
         Windows(b);
     }
 
@@ -50,6 +51,12 @@ internal static class OptionsRows
         b.Check("ESM", Settings.CoverEsm, "ESM listening range against an emitter like the unit's own search radar.");
         b.Check("Visual", Settings.CoverVisual, "Visual range, limited by the horizon.");
         b.Check("Passive sonar", Settings.CoverSonar, "Passive sonar range with the dent of the baffle sector.");
+    }
+
+    private static void Weapons(OptionsBuilder b)
+    {
+        b.Header("Firing arc of the picked weapon");
+        b.Note("Switch the layer in the map's Layers menu or in the Sensor Views flyout of the bottom bar.");
     }
 
     private static void Windows(OptionsBuilder b)

@@ -38,6 +38,7 @@ internal static class Settings
     public static ConfigEntry<bool> CoverRadar, CoverEsm, CoverVisual, CoverSonar, TerrainShadows;
     public static ConfigEntry<string> VisualSize;
     public static ConfigEntry<int> Rays;
+    public static ConfigEntry<bool> FiringArcs;
 
     /// <summary>
     /// Change counters per area, so a change redraws only what reads it (one counter for every setting threw away all map lines
@@ -58,6 +59,7 @@ internal static class Settings
         BindWindows(file);
         BindLines(file);
         BindCoverage(file);
+        BindWeapons(file);
         Migrate(file);
         LineData = ChangeCounter.Of(file, LinesVisible, LinesWho, LinesRadar, LinesEsm, LinesVisual, LinesSonar, HideTrackedEsm,
             LostLines, WedgeNm, MemorySeconds, VisualLifetime);
@@ -144,6 +146,13 @@ internal static class Settings
             new ConfigDescription("Size class of the imagined target for the visual ring.", new AcceptableValueList<string>("VerySmall", "Small", "SemiSmall", "Meager", "Medium", "SemiLarge", "Large", "VeryLarge")));
         Rays = file.Bind("5. Map: coverage", "Rays", 72,
             new ConfigDescription("Bearings the coverage polygons are sampled at.", new AcceptableValueRange<int>(24, 180)));
+    }
+
+    private static void BindWeapons(ConfigFile file)
+    {
+        FiringArcs = file.Bind("6. Map: weapons", "Firing arc of the picked weapon", true,
+            "On: from picking a weapon until its target is chosen, the area it can fire into shows on the map in " +
+            "see-through red. Off: only the game's own thin lines, while Alt is held over the weapon's button.");
     }
 
     private static void Migrate(ConfigFile file)

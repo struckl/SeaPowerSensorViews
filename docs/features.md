@@ -65,10 +65,22 @@ Everything the mod does, in full. The short list is in the [README](../README.md
   - ESM, visual range and passive sonar (with the dent of its baffle sector)
 - The rings follow the unit; their shape is worked out again about every nautical mile
 
+## Firing arc on the map
+
+- Layers menu entry *Firing arc (picked weapon)*, on by default
+- From picking a weapon until its target is chosen (or the order is cancelled), the area it can fire into shows on the map in see-through red, labelled with the weapon's name
+  - strong red: all of the weapon's launchers can fire there (*RIM-66G: all launchers*); the game turns the ship to bring the target into this part when it can
+  - pale red: only some of them can (*RIM-66G: 1 of 2 launchers*)
+  - launchers that are broken, switched off or empty do not count
+  - out to the weapon's range on the map; the arcs turn with the unit
+  - every launcher all round: only the range circle and the label *all round*, no fill
+  - it lies above everything else on the map, the units too
+- Same bearings and range as the game's own arcs, which it shows as thin lines while Alt is held over a weapon's button; that still works
+
 ## Opening the windows
 
 - One icon button (a radar scope) at the right end of the bottom bar opens a flyout
-  - the flyout has toggles for the three windows and the map switches (sensor lines, coverage, selected unit or all units, lines per sensor)
+  - the flyout has toggles for the three windows and the map switches (sensor lines, coverage, firing arc, selected unit or all units, lines per sensor)
   - the window toggles light up while their window is open
 - Hot keys:
 
@@ -86,7 +98,7 @@ Everything the mod does, in full. The short list is in the [README](../README.md
 
 - Most are in the game's Options screen, on the *Sensor Views* tab
 - All of them are in `BepInEx/config/dev.sewerlabs.seapowersensorviews.cfg`
-  - sections: Opening the windows, Views, Map: sensor lines, Map: coverage
+  - sections: Opening the windows, Views, Map: sensor lines, Map: coverage, Map: weapons
   - hot keys are written as modifiers joined with `+`, then a Unity key name; an empty value means no key
 - Defaults worth knowing:
   - sensor lines on, for the selected unit only; coverage off
