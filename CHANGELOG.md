@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-28 - firing arc on the map
 
-- New map layer *Firing arc (picked weapon)*: pick a weapon and the area it can fire into shows in see-through red, with its name, until you choose the target or cancel; the game shows only thin lines, and only while Alt is held over the weapon's button.
-  - strong red where all of its launchers can fire, pale red where only some can: the ship turns to use them all
-- Switch it in the map's Layers menu, the bottom-bar flyout or on the sensor board; it is on by default.
+### For players
+
+- **New map layer: Firing arc**, in red from picking a weapon until you choose its target or cancel
+  - strong red where all of its launchers can fire, pale red where only some can; the game turns the ship to use them all
+  - why: the game shows only thin lines, and only while Alt is held over the weapon's button
+  - switch it in the map's Layers menu, the bottom-bar flyout or on the sensor board; on by default
+
+### Under the hood
+
+- **The built-in copy of R.A.T.S. Rigging is 1.1.1**
 
 ## 0.6.1 - 2026-11-22 - shorter R.A.T.S. Rigging notice
 
