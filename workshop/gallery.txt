@@ -1,0 +1,10 @@
+# the main picture, the drawn overview, then the mod in the game
+00-main.jpg
+08-four-ways-to-look.jpg
+05-map-sensor-lines-coverage.jpg
+01-map-zoomed-out.jpg
+03-sonar-display.jpg
+07-radar-click-to-jump.jpg
+04-sonar-echoes.jpg
+02-board-and-scope.jpg
+06-flyout.jpg
