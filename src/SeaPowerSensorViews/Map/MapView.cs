@@ -24,6 +24,12 @@ internal sealed class MapView
     private const double ViewBuildInterval = 0.016;
     /// <summary>A zoomed panel is rebuilt this long (s) after the zoom stopped, so strokes and labels get their size back.</summary>
     private const double SettleDelay = 0.3;
+    /// <summary>
+    /// How far beyond the view the paths run, as a share of its size. In a running game a moving ship has its lines cut into dashes again
+    /// up to 10 times a second, off the screen as well: with a whole view size on each side that was the cost of a zoomed-in map.
+    /// Wide enough that a drag is followed by the transform for a while before it needs a rebuild.
+    /// </summary>
+    private const float CutMargin = 0.15f;
     /// <summary>The projection probes stay below this latitude (a map projection runs away towards the pole).</summary>
     private const double MaxProbeLatitude = 80.0;
 
@@ -46,7 +52,7 @@ internal sealed class MapView
     private int linesVersion = -1, coverageVersion = -1, settingsVersion = -1;
     private bool linesShown, coverageShown;
     private readonly Fit linesFit, coverageFit;
-    // The area paths are cut to, in view pixels: the view plus a view size on each side. Zoomed in, a sensor line or wedge runs
+    // The area paths are cut to, in view pixels: the view plus CutMargin on each side. Zoomed in, a sensor line or wedge runs
     // hundreds of thousands of pixels past the screen; uncut, Noesis tessellated all of it (every dash of a dotted line), which froze
     // the game when zoomed in on a contact.
     private float clipX0, clipY0, clipX1, clipY1;
@@ -130,6 +136,7 @@ internal sealed class MapView
     private void OnViewport()
     {
         viewDirty = true;
+        FollowUnit();
         try
         {
             bool linesOk = !linesShown || Follow(linesFit), coverOk = !coverageShown || Follow(coverageFit);
@@ -144,7 +151,6 @@ internal sealed class MapView
             arcs.ViewMoved();
         }
         catch (Exception ex) { Rig.Log.Debug("map view follow: " + ex.Message); }   // the next Update rebuilds what this missed
-        FollowUnit();
     }
 
     public bool Alive => VisualTreeHelper.GetParent(Map) != null;
@@ -241,7 +247,8 @@ internal sealed class MapView
         bool view = viewDirty;
         viewDirty = false;
         bool linesView = linesShown && ViewNeedsBuild(linesFit, view, now);
-        bool coverageView = coverageShown && ViewNeedsBuild(coverageFit, view, now);
+        // the coverage drifts with its unit, out of the area it was cut to, also on a map that stands still
+        bool coverageView = coverageShown && (ViewNeedsBuild(coverageFit, view, now) || (coverageFit.Valid && !Covers(coverageFit)));
         NewData(lines, coverage, out bool linesData, out bool coverageData);
         if (Throttled(linesView || coverageView, restyled || linesData || coverageData, now)) return;
         Build(lines, coverage, restyled || linesData || linesView, restyled || coverageData || coverageView, restyled || linesView);
@@ -367,22 +374,27 @@ internal sealed class MapView
         // the third anchor must land where scale + shift put it (a quarter pixel)
         double px = t.X0 + scale * (o.X2 - o.X0), py = t.Y0 + scale * (o.Y2 - o.Y0);
         if (Math.Abs(px - t.X2) > 0.25 || Math.Abs(py - t.Y2) > 0.25) return false;
-        // the view, taken back into the build's pixels, must still lie inside the area that was cut out; else rebuild
         double sx = t.X0 - scale * o.X0, sy = t.Y0 - scale * o.Y0;
-        double vx0 = (0 - sx) / scale, vy0 = (0 - sy) / scale;
-        double vx1 = (Map.ActualWidth - sx) / scale, vy1 = (Map.ActualHeight - sy) / scale;
         // Move with the map in any case (a panel that stops while the map still moves is the lag), then say whether it still covers the view.
         fit.Scale.ScaleX = fit.Scale.ScaleY = (float)scale;
         fit.Shift.X = (float)sx;
         fit.Shift.Y = (float)sy;
         bool zoomed = Math.Abs(scale - 1.0) > 1e-3;
         fit.SettleAt = zoomed ? UnityEngine.Time.unscaledTimeAsDouble + SettleDelay : fit.SettleAt;
-        return !(vx0 < fit.ClipX0 || vy0 < fit.ClipY0 || vx1 > fit.ClipX1 || vy1 > fit.ClipY1);
+        return Covers(fit);
+    }
+
+    /// <summary>Whether the view, taken back into the build's pixels, still lies inside the area that was cut out; else it needs a rebuild.</summary>
+    private bool Covers(Fit fit)
+    {
+        double scale = fit.Scale.ScaleX, atX = fit.Shift.X + fit.Drift.X, atY = fit.Shift.Y + fit.Drift.Y;
+        return -atX / scale >= fit.ClipX0 && -atY / scale >= fit.ClipY0
+            && (Map.ActualWidth - atX) / scale <= fit.ClipX1 && (Map.ActualHeight - atY) / scale <= fit.ClipY1;
     }
 
     private void SetClip()
     {
-        float w = Map.ActualWidth, h = Map.ActualHeight, m = Math.Max(w, h);     // a whole view size each side: fast pans stay inside it longer
+        float w = Map.ActualWidth, h = Map.ActualHeight, m = Math.Max(w, h) * CutMargin;
         clipX0 = -m; clipY0 = -m; clipX1 = w + m; clipY1 = h + m;
     }
 
@@ -457,6 +469,34 @@ internal sealed class MapView
         if (polyA.Count < 3) return;
         c.BeginFigure(polyA[0], true, true);
         for (int i = 1; i < polyA.Count; i++) c.LineTo(polyA[i], true, false);
+    }
+
+    /// <summary>
+    /// Whether the outline in <see cref="run"/> holds the whole cut area: its edge is then off the screen all round, and its fill would only
+    /// tint the whole map evenly - one see-through layer per sensor over every pixel, the dearest thing to draw on a zoomed-in map.
+    /// </summary>
+    private bool HoldsView() => Holds(clipX0, clipY0) && !EdgeInCut();
+
+    private bool EdgeInCut()
+    {
+        for (int i = 0, j = run.Count - 1; i < run.Count; j = i++)
+        {
+            Point a = run[j], b = run[i];
+            if (ClipSegment(ref a, ref b, out _, out _)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Whether the point lies inside the outline in <see cref="run"/> (a ray to the right crosses it an odd number of times).</summary>
+    private bool Holds(double x, double y)
+    {
+        bool inside = false;
+        for (int i = 0, j = run.Count - 1; i < run.Count; j = i++)
+        {
+            Point a = run[j], b = run[i];
+            if (a.Y > y != b.Y > y && x < a.X + (y - a.Y) * ((double)b.X - a.X) / ((double)b.Y - a.Y)) inside = !inside;
+        }
+        return inside;
     }
 
     private static void ClipPolygon(List<Point> src, List<Point> dst, int side, float v)
@@ -646,6 +686,10 @@ internal sealed class MapView
     private void BuildCoverage(CoverageSet set)
     {
         open.Clear();
+        // The panel is shown shifted by the unit's way since the job: cut out what the view shows of it then.
+        SetClip();
+        clipX0 -= coverageFit.Drift.X; clipX1 -= coverageFit.Drift.X;
+        clipY0 -= coverageFit.Drift.Y; clipY1 -= coverageFit.Drift.Y;
         foreach (CoverageSet.Ring ring in set.Rings)
         {
             if (ring.Lat.Length < 3) continue;
@@ -656,6 +700,7 @@ internal sealed class MapView
                 if (!Project(ring.Lat[i], ring.Lon[i], out float x, out float y)) { Emit(c, ring.Fill); continue; }
                 run.Add(new Point(x, y));
             }
+            if (ring.Fill && HoldsView()) run.Clear();
             Emit(c, ring.Fill);
         }
         Commit(coveragePaths, coveragePanel, MakeCoveragePath);

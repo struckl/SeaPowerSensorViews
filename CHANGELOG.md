@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### For players
+
+- **Much faster on a zoomed-in map while the game runs**: the sensor lines are now cut just outside the screen
+  - why: every small move of a ship drew their dashes again, far beyond the screen as well
+- **A coverage area that reaches past the screen on every side is no longer tinted**: with no edge in sight it only coloured the whole map
+- **Fixed coverage that could end in the middle of a zoomed-in map** when the unit had moved since the area was worked out
+
 ## 0.7.0 - 2026-12-28 - firing arc on the map
 
 ### For players
